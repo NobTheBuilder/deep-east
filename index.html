@@ -3749,7 +3749,7 @@
     rimVoice(rimFreq(field), now + 0.004, 0.9);
     rimGlow.push({ f: field, t: now_(), step: -1 });
     if (playing && rimKeep) {
-      var step = rimPlace((viewClock() - t0) / T);
+      var step = rimPlace((viewClock() - inputAge - t0) / T);   /* where the finger landed, not when the page heard of it (5 Dec) */
       for (i = 0; i < rimNotes.length; i++) { if (rimNotes[i].step === step && rimNotes[i].field === field) { return; } }
       rimNotes.push({ step: step, field: field, hold: now + (rimGrid() ? T / RIM_HOME * 0.6 : 0) + T / RIM_RES * 1.5 });
       rimLast = rimNotes[rimNotes.length - 1];
@@ -4596,11 +4596,21 @@
     drag = null;
   }
   var lastTouchAt = -1e9;
+  /* how long a press waited before the page heard of it, in seconds: a busy phone can take tens of ms.
+     The Thāl places a kept note that much earlier. Nothing else uses it. */
+  var inputAge = 0;
+  function ageOf(e) {
+    var a = (now_() - e.timeStamp) / 1000;
+    return (a > 0 && a < 0.15) ? a : 0;
+  }
   cv.addEventListener("contextmenu", function (e) { e.preventDefault(); }, false);
   cv.addEventListener("mousedown", function (e) {
     if (now_() - lastTouchAt < 900) { return; }
     var p = local(e.clientX, e.clientY);
-    if (down(p[0], p[1])) { e.preventDefault(); }
+    inputAge = ageOf(e);
+    var took = down(p[0], p[1]);
+    inputAge = 0;
+    if (took) { e.preventDefault(); }
   }, false);
   window.addEventListener("mousemove", function (e) {
     if (!drag) { return; }
@@ -4612,7 +4622,9 @@
     lastTouchAt = now_();
     if (e.touches.length !== 1) { drag = null; return; }
     var t = e.touches[0], p = local(t.clientX, t.clientY);
+    inputAge = ageOf(e);
     down(p[0], p[1]);
+    inputAge = 0;
   }, { passive: true });
   cv.addEventListener("touchmove", function (e) {
     if (e.cancelable) { e.preventDefault(); }
