@@ -4258,7 +4258,8 @@
        so there a finger's width (24 px) still counts */
     var vOut = nearOuterVertex(x, y);
     var nodeFirst = !!vOut && !nearFreeDot(x, y) && !nearPitchMarker(x, y);
-    /* the pitch harmonic's arc answers anywhere along it: a tap plays that note; the key arc stays bead-only */
+    /* the pitch harmonic's arc answers anywhere along it: a tap plays that note. The key arc does too (28 Nov):
+       a tap moves the key there; a tap on the marker itself is still the drone's switch */
     if (!nodeFirst && onFreeArc(x, y)) {
       var onDot = nearFreeDot(x, y);
       drag = { mode: "free", s: null, k: -1, moved: false, dist: 0, onDot: onDot,
@@ -4270,7 +4271,7 @@
       }
       return true;
     }
-    if (!nodeFirst && onPitchArc(x, y) && (!DEMO.bead || nearPitchMarker(x, y))) {
+    if (!nodeFirst && onPitchArc(x, y)) {
       var onMk = nearPitchMarker(x, y);
       drag = { mode: "pitch", s: null, k: -1, moved: false, dist: 0, onMarker: onMk, wasOn: drone };
       if (!onMk) { setDroneKey(pitchKeyAt(x, y)); droneOn(); }
