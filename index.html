@@ -1419,6 +1419,7 @@
     if (droneSilent !== droneSilentWas) {
       if (shaped) { tc = Math.max(0.012, (droneSilent ? humFade() : humSwell()) / 4); }
       droneSilentWas = droneSilent;
+      applyFreeLevel(Math.max(tc, 0.09));   /* the pitch harmonic mutes and returns with the drone */
     }
     if (droneNodes && ac) { droneNodes.userGain.gain.setTargetAtTime(droneLevel(), ac.currentTime, tc); }
     if (droneNodes && ac && droneNodes.room) { applyDroneRoom(); }   /* the space follows the hum's fader and mute */
@@ -2246,7 +2247,7 @@
     /* the free voice: a sine with a soft triangle shadow, a slow breath of
        vibrato, silent until switched on from its arc */
     var fg = ac.createGain();
-    fg.gain.value = freeOn ? FREE_LEVEL : 0;
+    fg.gain.value = (freeOn && !droneSilent) ? FREE_LEVEL : 0;
     /* the free voice's own gate: open, unless it has joined the pulse, when it is chopped with the drone.
        Its reverb comes after the gate, so the chop rings into the space */
     var fgate = ac.createGain();
@@ -2306,11 +2307,11 @@
       o.frequency.setTargetAtTime(f, now, tc);
     }
   }
-  function applyFreeLevel() {
+  function applyFreeLevel(tc) {
     if (!droneNodes || !ac) { return; }
     var g = droneNodes.freeGain.gain, now = ac.currentTime;
     g.cancelScheduledValues(now);
-    g.setTargetAtTime(freeOn ? FREE_LEVEL : 0, now, 0.09);
+    g.setTargetAtTime((freeOn && !droneSilent) ? FREE_LEVEL : 0, now, tc || 0.09);   /* the drone's mute silences it too (4 Dec) */
   }
   function cycleDroneKey() {
     droneKey = (droneKey + 1) % 12;
@@ -2896,7 +2897,7 @@
   function drawFreeArc() {
     var cx = geo.cx, cy = geo.cy, pr = pitchR(), a, i;
     var live = drag && drag.mode === "free" && drag.moved;
-    var sounding = freeOn;
+    var sounding = freeOn && !droneSilent;   /* the drone's mute silences it, so the bead goes out with it (5 Dec) */
     freeGlow += ((sounding ? 1 : 0) - freeGlow) * 0.12;
     ctx.globalAlpha = pitchShow;
     ctx.beginPath(); ctx.arc(cx, cy, pr, freeAngle(0), freeAngle(1200));
